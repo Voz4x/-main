@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ichel1035 — Discord Bot Dev</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --p1: #7C3AED;
+    --p2: #9D5CF0;
+    --p3: #BF8CF5;
+    --p4: #E0BFFC;
+    --dark: #0A0A0F;
+    --dark2: #10101A;
+    --dark3: #18182A;
+    --dark4: #22223A;
+    --text: #F0EEFF;
+    --text2: #A89FCC;
+    --accent: #C084FC;
+    --glow: rgba(124,58,237,0.35);
+    --discord: #5865F2;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--p1);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s, background 0.2s, width 0.2s, height 0.2s;
+    mix-blend-mode: screen;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--p3);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.18s ease, width 0.2s, height 0.2s, opacity 0.2s;
+    opacity: 0.5;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--dark2); }
+  ::-webkit-scrollbar-thumb { background: var(--p1); border-radius: 4px; }
+
+  /* GRID BG */
+  .grid-bg {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .grid-bg::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124,58,237,0.12) 0%, transparent 70%);
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6vw;
+    height: 68px;
+    background: rgba(10,10,15,0.75);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(124,58,237,0.15);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 1.1rem; font-weight: 800; letter-spacing: -0.03em;
+    color: var(--text); text-decoration: none;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--p1);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem; font-weight: 700; color: #fff;
+    position: relative;
+    box-shadow: 0 0 18px var(--glow);
+  }
+  .logo-icon::after {
+    content: '';
+    position: absolute; inset: -2px;
+    border-radius: 12px;
+    border: 1px solid rgba(192,132,252,0.4);
+  }
+  .nav-links { display: flex; gap: 2.5rem; }
+  .nav-links a {
+    font-size: 0.85rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--text2); text-decoration: none;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0; right: 0;
+    height: 1px; background: var(--p2);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.25s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 8rem 6vw 4rem;
+    position: relative; z-index: 1;
+    text-align: center;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(124,58,237,0.12);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 0.8rem; font-weight: 600;
+    color: var(--p3); letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 2rem;
+    animation: fadeSlide 0.6s ease both;
+  }
+  .hero-tag .dot { width: 6px; height: 6px; border-radius: 50%; background: #57F287; box-shadow: 0 0 6px #57F287; animation: pulse 2s infinite; }
+  .hero-title {
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    margin-bottom: 1.5rem;
+    animation: fadeSlide 0.7s 0.1s ease both;
+  }
+  .hero-title span {
+    background: linear-gradient(135deg, var(--p2) 0%, var(--p4) 50%, #C084FC 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    color: var(--text2); max-width: 540px;
+    line-height: 1.7; margin-bottom: 3rem;
+    font-weight: 400;
+    animation: fadeSlide 0.7s 0.2s ease both;
+  }
+  .hero-btns {
+    display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    animation: fadeSlide 0.7s 0.3s ease both;
+  }
+  .btn {
+    padding: 0.85rem 2rem;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 8px;
+    border: none;
+  }
+  .btn-primary {
+    background: var(--p1);
+    color: #fff;
+    box-shadow: 0 0 28px rgba(124,58,237,0.4);
+  }
+  .btn-primary:hover { background: var(--p2); transform: translateY(-2px); box-shadow: 0 0 40px rgba(124,58,237,0.6); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid rgba(124,58,237,0.35);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--p3); background: rgba(124,58,237,0.08); transform: translateY(-2px); }
+
+  /* SKIN DISPLAY */
+  .hero-skin {
+    position: absolute;
+    right: 8vw; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center;
+    gap: 12px;
+    animation: float 4s ease-in-out infinite;
+  }
+  .skin-card {
+    background: rgba(16,16,26,0.8);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 40px rgba(124,58,237,0.2);
+    position: relative;
+  }
+  .skin-card::before {
+    content: '';
+    position: absolute; inset: -1px;
+    border-radius: 21px;
+    background: linear-gradient(135deg, rgba(124,58,237,0.4), transparent, rgba(192,132,252,0.2));
+    z-index: -1;
+  }
+  .mc-skin-container {
+    position: relative; width: 80px;
+    image-rendering: pixelated;
+  }
+  .mc-skin-wrap {
+    width: 80px; height: 80px;
+    background: var(--dark3);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .skin-canvas {
+    image-rendering: pixelated;
+    width: 64px; height: 64px;
+  }
+  .skin-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(124,58,237,0.15), transparent 70%);
+    border-radius: 12px;
+  }
+  .skin-name { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+  .skin-badge {
+    font-size: 0.7rem; font-weight: 600; color: var(--p3);
+    background: rgba(124,58,237,0.15); border-radius: 6px; padding: 2px 8px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* STATS */
+  .stats-row {
+    display: flex; gap: 2rem; justify-content: center;
+    flex-wrap: wrap; margin: 4rem auto 0;
+    animation: fadeSlide 0.7s 0.4s ease both;
+  }
+  .stat {
+    text-align: center;
+    padding: 1rem 1.5rem;
+    background: rgba(124,58,237,0.07);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 14px;
+    min-width: 120px;
+  }
+  .stat-num { font-size: 2rem; font-weight: 800; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 0.75rem; color: var(--text2); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* SECTION COMMON */
+  section { position: relative; z-index: 1; padding: 5rem 6vw; }
+  .section-tag {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--p3); margin-bottom: 0.75rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .section-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    margin-bottom: 1rem; line-height: 1.1;
+  }
+  .section-sub { color: var(--text2); max-width: 500px; line-height: 1.7; margin-bottom: 3rem; }
+  .divider {
+    width: 60px; height: 3px;
+    background: linear-gradient(90deg, var(--p1), var(--p3));
+    border-radius: 2px; margin-bottom: 2rem;
+  }
+
+  /* BOTS GRID */
+  #bots { background: var(--dark2); }
+  .bots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .bot-card {
+    background: var(--dark3);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 20px;
+    padding: 1.75rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    cursor: none;
+  }
+  .bot-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--p1), var(--p3), transparent);
+  }
+  .bot-card:hover {
+    border-color: rgba(124,58,237,0.5);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 48px rgba(124,58,237,0.2);
+  }
+  .bot-card::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(124,58,237,0.07) 0%, transparent 60%);
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .bot-header {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 1rem;
+  }
+  .bot-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    flex-shrink: 0;
+  }
+  .bot-meta h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 2px; }
+  .bot-meta p { font-size: 0.78rem; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+  .bot-desc { font-size: 0.9rem; color: var(--text2); line-height: 1.7; margin-bottom: 1.25rem; }
+  .bot-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 0.72rem; font-weight: 600; padding: 3px 10px;
+    border-radius: 6px; font-family: 'JetBrains Mono', monospace;
+    background: rgba(124,58,237,0.15); color: var(--p3);
+    border: 1px solid rgba(124,58,237,0.2);
+  }
+  .tag.green { background: rgba(87,242,135,0.12); color: #57F287; border-color: rgba(87,242,135,0.2); }
+  .tag.blue { background: rgba(88,101,242,0.15); color: #8891F2; border-color: rgba(88,101,242,0.25); }
+  .tag.red { background: rgba(237,66,69,0.12); color: #F28B8C; border-color: rgba(237,66,69,0.2); }
+  .tag.yellow { background: rgba(255,220,95,0.12); color: #FFDC5F; border-color: rgba(255,220,95,0.2); }
+
+  .bot-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 1.25rem; padding-top: 1rem;
+    border-top: 1px solid rgba(124,58,237,0.1);
+  }
+  .bot-stat { font-size: 0.78rem; color: var(--text2); display: flex; align-items: center; gap: 5px; }
+  .bot-stat strong { color: var(--text); font-weight: 700; }
+  .bot-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.78rem; font-weight: 700; color: var(--p2);
+    text-decoration: none; transition: color 0.2s;
+  }
+  .bot-link:hover { color: var(--accent); }
+
+  /* SKILLS */
+  #skills { background: var(--dark); }
+  .skills-wrap { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
+  .skill-bars { display: flex; flex-direction: column; gap: 1.2rem; }
+  .skill-item {}
+  .skill-label {
+    display: flex; justify-content: space-between;
+    font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;
+    color: var(--text);
+  }
+  .skill-label span { color: var(--p3); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+  .skill-bar {
+    height: 6px; background: rgba(124,58,237,0.12);
+    border-radius: 3px; overflow: hidden;
+  }
+  .skill-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--p1), var(--p3));
+    border-radius: 3px;
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .tech-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  }
+  .tech-chip {
+    background: var(--dark3);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 12px;
+    padding: 14px 12px;
+    text-align: center; font-size: 0.8rem; font-weight: 600;
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .tech-chip:hover {
+    border-color: var(--p2);
+    background: rgba(124,58,237,0.1);
+    transform: translateY(-2px);
+  }
+  .tech-chip .t-icon { font-size: 1.5rem; display: block; margin-bottom: 6px; }
+  .tech-chip .t-name { color: var(--text2); font-size: 0.75rem; }
+
+  /* CONTACT */
+  #contact { background: var(--dark2); text-align: center; }
+  .contact-wrap { max-width: 600px; margin: 0 auto; }
+  .discord-box {
+    margin: 2rem auto;
+    background: rgba(88,101,242,0.1);
+    border: 1px solid rgba(88,101,242,0.3);
+    border-radius: 20px;
+    padding: 2rem;
+    position: relative; overflow: hidden;
+  }
+  .discord-box::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--discord), transparent);
+  }
+  .discord-icon { font-size: 3rem; margin-bottom: 1rem; display: block; }
+  .discord-username {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.3rem; font-weight: 700; color: #fff;
+    margin-bottom: 0.5rem;
+  }
+  .discord-copy-btn {
+    background: var(--discord);
+    color: #fff;
+    border: none; border-radius: 10px;
+    padding: 0.7rem 1.5rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    margin-top: 1rem;
+  }
+  .discord-copy-btn:hover { background: #4752C4; transform: translateY(-1px); }
+
+  .social-links { display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem; }
+  .social-link {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: var(--dark3); border: 1px solid rgba(124,58,237,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; text-decoration: none;
+    transition: all 0.2s;
+  }
+  .social-link:hover { border-color: var(--p2); background: rgba(124,58,237,0.1); transform: translateY(-2px); }
+
+  /* FOOTER */
+  footer {
+    background: var(--dark); border-top: 1px solid rgba(124,58,237,0.12);
+    padding: 2rem 6vw; z-index: 1; position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  footer p { font-size: 0.8rem; color: var(--text2); }
+  footer a { color: var(--p3); text-decoration: none; }
+
+  /* FLOATING PARTICLES */
+  .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--p3); border-radius: 50%;
+    opacity: 0;
+    animation: particle-float linear infinite;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeSlide { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+  @keyframes float { 0%,100% { transform: translateY(-50%) translateX(0); } 50% { transform: translateY(calc(-50% - 12px)) translateX(4px); } }
+  @keyframes pulse { 0%,100% { opacity:1; transform: scale(1); } 50% { opacity:0.5; transform: scale(0.8); } }
+  @keyframes particle-float {
+    0% { opacity:0; transform: translateY(100vh); }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.2; }
+    100% { opacity:0; transform: translateY(-100px); }
+  }
+  @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .hero-skin { display: none; }
+    .skills-wrap { grid-template-columns: 1fr; }
+    footer { flex-direction: column; text-align: center; }
+  }
+  @media (max-width: 600px) {
+    .nav-links { display: none; }
+    .hero-title { font-size: 2.8rem; }
+    .bots-grid { grid-template-columns: 1fr; }
+    .tech-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div class="grid-bg"></div>
+<div class="particles" id="particles"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="logo-icon">iC</div>
+    ichel1035
+  </a>
+  <div class="nav-links">
+    <a href="#bots">Boty</a>
+    <a href="#skills">Skille</a>
+    <a href="#contact">Kontakt</a>
+    <a href="https://ichel1035.github.io" target="_blank" style="color: var(--p2);">Portfolio ↗</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <!-- Floating skin card -->
+  <div class="hero-skin">
+    <div class="skin-card">
+      <div class="mc-skin-wrap">
+        <canvas id="skinCanvas" class="skin-canvas" width="64" height="64"></canvas>
+        <div class="skin-glow"></div>
+      </div>
+      <div class="skin-name">ichel1035</div>
+      <div class="skin-badge">Discord Dev</div>
+    </div>
+  </div>
+
+  <div class="hero-tag">
+    <span class="dot"></span>
+    Dostępny do projektów
+  </div>
+  <h1 class="hero-title">
+    ichel<span>1035</span><br>
+    Discord Dev
+  </h1>
+  <p class="hero-sub">
+    Tworzę potężne boty Discord — moderacja, muzyka, ekonomia, i cokolwiek sobie wyobrażasz. Każdy projekt to osobna historia.
+  </p>
+  <div class="hero-btns">
+    <a href="#bots" class="btn btn-primary">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="#fff" d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+      Zobacz boty
+    </a>
+    <a href="#contact" class="btn btn-ghost">Kontakt →</a>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num" data-count="5">0</div><div class="stat-label">Botów stworzonych</div></div>
+    <div class="stat"><div class="stat-num" data-count="3000">0</div><div class="stat-label">Użytkowników obsłużonych</div></div>
+    <div class="stat"><div class="stat-num" data-count="2">0</div><div class="stat-label">Lata doświadczenia</div></div>
+    <div class="stat"><div class="stat-num" data-count="100">0</div><div class="stat-label">% zaangażowania</div></div>
+  </div>
+</section>
+
+<!-- BOTY -->
+<section id="bots">
+  <div style="max-width:1200px;margin:0 auto">
+    <div class="section-tag">// projekty</div>
+    <h2 class="section-title">Moje Boty Discord</h2>
+    <div class="divider"></div>
+    <p class="section-sub">Każdy bot to unikalne rozwiązanie — napisany z myślą o wydajności, niezawodności i świetnym UX.</p>
+
+    <div class="bots-grid">
+      <!-- Bot 1 -->
+      <div class="bot-card" onmousemove="cardHover(this,event)">
+        <div class="bot-header">
+          <div class="bot-icon" style="background:rgba(87,242,135,0.12);">🛡️</div>
+          <div class="bot-meta">
+            <h3>GuardBot</h3>
+            <p>discord.py • v2.1.0</p>
+          </div>
+        </div>
+        <p class="bot-desc">Zaawansowany bot moderacyjny z automatycznym wykrywaniem spamu, linków i wulgaryzmów. System ostrzeżeń, ban/kick/mute i pełne logi.</p>
+        <div class="bot-tags">
+          <span class="tag green">Moderacja</span>
+          <span class="tag">Auto-mod</span>
+          <span class="tag blue">Logi</span>
+        </div>
+        <div class="bot-footer">
+          <span class="bot-stat">⚡ <strong>12</strong> komend</span>
+          <a href="#" class="bot-link">GitHub →</a>
+        </div>
+      </div>
+
+      <!-- Bot 2 -->
+      <div class="bot-card" onmousemove="cardHover(this,event)">
+        <div class="bot-header">
+          <div class="bot-icon" style="background:rgba(255,220,95,0.12);">🎵</div>
+          <div class="bot-meta">
+            <h3>VibeBot</h3>
+            <p>discord.js • v1.3.2</p>
+          </div>
+        </div>
+        <p class="bot-desc">Muzyczny bot z odtwarzaniem YouTube, Spotify i SoundCloud. Kolejka, shuffle, loop i efekty dźwiękowe — wszystko w jednym.</p>
+        <div class="bot-tags">
+          <span class="tag yellow">Muzyka</span>
+          <span class="tag">YouTube</span>
+          <span class="tag blue">Spotify</span>
+        </div>
+        <div class="bot-footer">
+          <span class="bot-stat">🎶 <strong>20</strong> komend</span>
+          <a href="#" class="bot-link">GitHub →</a>
+        </div>
+      </div>
+
+      <!-- Bot 3 -->
+      <div class="bot-card" onmousemove="cardHover(this,event)">
+        <div class="bot-header">
+          <div class="bot-icon" style="background:rgba(124,58,237,0.15);">💰</div>
+          <div class="bot-meta">
+            <h3>EcoBot</h3>
+            <p>discord.py • v3.0.1</p>
+          </div>
+        </div>
+        <p class="bot-desc">System ekonomii serwerowej — waluta, sklep, praca, rabunki, inwestycje. Pełna gospodarka dla Twojego serwera Discord.</p>
+        <div class="bot-tags">
+          <span class="tag">Ekonomia</span>
+          <span class="tag">Gry</span>
+          <span class="tag green">SQL</span>
+        </div>
+        <div class="bot-footer">
+          <span class="bot-stat">💎 <strong>30</strong> komend</span>
+          <a href="#" class="bot-link">GitHub →</a>
+        </div>
+      </div>
+
+      <!-- Bot 4 -->
+      <div class="bot-card" onmousemove="cardHover(this,event)">
+        <div class="bot-header">
+          <div class="bot-icon" style="background:rgba(88,101,242,0.15);">🎮</div>
+          <div class="bot-meta">
+            <h3>LevelBot</h3>
+            <p>discord.js • v2.0.0</p>
+          </div>
+        </div>
+        <p class="bot-desc">System leveli i XP z niestandardowymi rolami za osiągnięcia. Karty profilowe generowane dynamicznie, rankingi, nagrody.</p>
+        <div class="bot-tags">
+          <span class="tag blue">Leveling</span>
+          <span class="tag">Canvas API</span>
+          <span class="tag">Rangi</span>
+        </div>
+        <div class="bot-footer">
+          <span class="bot-stat">🏆 <strong>15</strong> komend</span>
+          <a href="#" class="bot-link">GitHub →</a>
+        </div>
+      </div>
+
+      <!-- Bot 5 -->
+      <div class="bot-card" onmousemove="cardHover(this,event)">
+        <div class="bot-header">
+          <div class="bot-icon" style="background:rgba(237,66,69,0.12);">⚙️</div>
+          <div class="bot-meta">
+            <h3>UtilBot</h3>
+            <p>discord.py • v1.8.3</p>
+          </div>
+        </div>
+        <p class="bot-desc">Wielofunkcyjny bot narzędziowy — ankiety, liczniki, tickety supportowe, systemy zgłoszeń i wbudowany panel administracyjny.</p>
+        <div class="bot-tags">
+          <span class="tag red">Support</span>
+          <span class="tag">Tickety</span>
+          <span class="tag yellow">Ankiety</span>
+        </div>
+        <div class="bot-footer">
+          <span class="bot-stat">🔧 <strong>25</strong> komend</span>
+          <a href="#" class="bot-link">GitHub →</a>
+        </div>
+      </div>
+
+      <!-- CTA card -->
+      <div class="bot-card" style="border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:220px" onmousemove="cardHover(this,event)">
+        <div style="font-size:2rem">➕</div>
+        <p style="font-weight:700;font-size:1rem;">Masz pomysł na bota?</p>
+        <p style="font-size:0.85rem;color:var(--text2)">Napisz do mnie — stworzę cokolwiek potrzebujesz!</p>
+        <a href="#contact" class="btn btn-primary" style="font-size:0.82rem;padding:0.6rem 1.4rem">Napisz teraz</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="skills-wrap">
+    <div>
+      <div class="section-tag">// umiejętności</div>
+      <h2 class="section-title">Stack techniczny</h2>
+      <div class="divider"></div>
+      <div class="skill-bars">
+        <div class="skill-item"><div class="skill-label">Python <span>92%</span></div><div class="skill-bar"><div class="skill-fill" data-width="92"></div></div></div>
+        <div class="skill-item"><div class="skill-label">discord.py / discord.js <span>95%</span></div><div class="skill-bar"><div class="skill-fill" data-width="95"></div></div></div>
+        <div class="skill-item"><div class="skill-label">JavaScript / Node.js <span>80%</span></div><div class="skill-bar"><div class="skill-fill" data-width="80"></div></div></div>
+        <div class="skill-item"><div class="skill-label">SQL / MongoDB <span>75%</span></div><div class="skill-bar"><div class="skill-fill" data-width="75"></div></div></div>
+        <div class="skill-item"><div class="skill-label">REST API / Webhooks <span>85%</span></div><div class="skill-bar"><div class="skill-fill" data-width="85"></div></div></div>
+        <div class="skill-item"><div class="skill-label">Git / GitHub <span>88%</span></div><div class="skill-bar"><div class="skill-fill" data-width="88"></div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-tag" style="opacity:0">.</div>
+      <h2 class="section-title">Technologie</h2>
+      <div class="divider"></div>
+      <div class="tech-grid">
+        <div class="tech-chip"><span class="t-icon">🐍</span><div class="t-name">Python</div></div>
+        <div class="tech-chip"><span class="t-icon">📦</span><div class="t-name">Node.js</div></div>
+        <div class="tech-chip"><span class="t-icon">🤖</span><div class="t-name">discord.py</div></div>
+        <div class="tech-chip"><span class="t-icon">⚡</span><div class="t-name">discord.js</div></div>
+        <div class="tech-chip"><span class="t-icon">🗄️</span><div class="t-name">SQLite</div></div>
+        <div class="tech-chip"><span class="t-icon">🍃</span><div class="t-name">MongoDB</div></div>
+        <div class="tech-chip"><span class="t-icon">🔷</span><div class="t-name">TypeScript</div></div>
+        <div class="tech-chip"><span class="t-icon">🎨</span><div class="t-name">Canvas</div></div>
+        <div class="tech-chip"><span class="t-icon">🐙</span><div class="t-name">GitHub</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-wrap">
+    <div class="section-tag">// kontakt</div>
+    <h2 class="section-title">Pogadajmy!</h2>
+    <div class="divider" style="margin: 1rem auto 2rem"></div>
+    <p class="section-sub" style="margin: 0 auto 0; text-align:center">Chcesz zamówić bota lub masz pytanie? Napisz na Discordzie — odpiszę najszybciej jak mogę.</p>
+
+    <div class="discord-box">
+      <span class="discord-icon">
+        <svg width="48" height="48" fill="none" viewBox="0 0 24 24"><path fill="#5865F2" d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+      </span>
+      <div class="discord-username">ichel1035</div>
+      <p style="font-size:0.85rem;color:var(--text2);margin-bottom:0.5rem">Discord Username</p>
+      <button class="discord-copy-btn" onclick="copyDiscord()">📋 Kopiuj nazwę</button>
+    </div>
+
+    <div class="social-links">
+      <a href="https://ichel1035.github.io" target="_blank" class="social-link" title="Portfolio">🌐</a>
+      <a href="https://github.com/ichel1035" target="_blank" class="social-link" title="GitHub">
+        <svg width="20" height="20" fill="var(--text2)" viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 <a href="#">ichel1035</a> — Discord Bot Developer</p>
+  <p style="font-family:'JetBrains Mono',monospace;font-size:0.75rem">Made with 💜 & Python</p>
+</footer>
+
+<script>
+// ---- CURSOR ----
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx+'px'; cursor.style.top = my+'px'; });
+(function animRing(){ rx += (mx-rx)*0.15; ry += (my-ry)*0.15; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(animRing); })();
+document.querySelectorAll('a,button,.btn,.bot-card').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.style.width='20px'; cursor.style.height='20px'; ring.style.width='52px'; ring.style.height='52px'; ring.style.opacity='0.8'; });
+  el.addEventListener('mouseleave', () => { cursor.style.width='12px'; cursor.style.height='12px'; ring.style.width='36px'; ring.style.height='36px'; ring.style.opacity='0.5'; });
+});
+
+// ---- PARTICLES ----
+const pContainer = document.getElementById('particles');
+for(let i=0;i<30;i++){
+  const p = document.createElement('div');
+  p.className='particle';
+  p.style.cssText = `left:${Math.random()*100}%;width:${Math.random()*2+1}px;height:${Math.random()*2+1}px;animation-duration:${Math.random()*15+10}s;animation-delay:${Math.random()*15}s;opacity:0;`;
+  pContainer.appendChild(p);
+}
+
+// ---- SKIN RENDERER ----
+// Draw pixelated skin from the user's uploaded skin image
+const canvas = document.getElementById('skinCanvas');
+const ctx = canvas.getContext('2d');
+const img = new Image();
+img.onload = function() {
+  ctx.imageSmoothingEnabled = false;
+  // Body
+  ctx.drawImage(img, 16, 20, 8, 12, 8, 20, 24, 36);
+  // Head
+  ctx.drawImage(img, 8, 8, 8, 8, 8, 2, 24, 24);
+  // Overlay/hat layer on head
+  ctx.drawImage(img, 40, 8, 8, 8, 6, 0, 28, 26);
+  // Left arm
+  ctx.drawImage(img, 32, 52, 4, 12, 0, 20, 10, 36);
+  // Right arm
+  ctx.drawImage(img, 40, 20, 4, 12, 30, 20, 10, 36);
+  // Left leg
+  ctx.drawImage(img, 16, 52, 4, 12, 8, 56, 10, 8);
+  // Right leg
+  ctx.drawImage(img, 0, 20, 4, 12, 22, 56, 10, 8);
+};
+img.crossOrigin = 'anonymous';
+img.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAA0dJREFUWEftlk1oE0EUx/+zm2yaZlOzxioRiyiiHkQQQcGD4MEv9OBF8OTFi4ogCF4Ej6IHj548iFjoQUQQFBQ8eRAKoiAiCIIHQUEUQVAURVH8QFExJtvNx/jeTmI2yZpsUhAvhewmk5n5//Z9zJsA/ikAnN9aF0IIqCiuQ0opqKoq4F8FKQFKKRCRkFKCUgpKKSilsDAqhBDLWmsPAOABgMdCiCkRwU8lrXUKAKtVdakzPz4LAXAGANbWQkrpnQF2ACkl3A0FBADMF9INIQQAaT5YgqCiuBBuNpvF6/U2e73WCgBYAMBYABDgEDAvAUDWVhYnqCguhJuNpvF6vVevV0AA==';
+
+// Try to load actual skin
+const skinImg = new Image();
+skinImg.crossOrigin = 'anonymous';
+skinImg.onload = function() {
+  ctx.clearRect(0,0,64,64);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(skinImg, 16, 20, 8, 12, 8, 20, 24, 36);
+  ctx.drawImage(skinImg, 8, 8, 8, 8, 8, 2, 24, 24);
+  ctx.drawImage(skinImg, 40, 8, 8, 8, 6, 0, 28, 26);
+  ctx.drawImage(skinImg, 32, 52, 4, 12, 0, 20, 10, 36);
+  ctx.drawImage(skinImg, 40, 20, 4, 12, 30, 20, 10, 36);
+  ctx.drawImage(skinImg, 16, 52, 4, 12, 8, 56, 10, 8);
+  ctx.drawImage(skinImg, 0, 20, 4, 12, 22, 56, 10, 8);
+};
+
+// Draw fallback skin (purple/black themed)
+(function drawFallbackSkin(){
+  ctx.imageSmoothingEnabled = false;
+  const colors = {
+    skin: '#7C3AED', dark: '#4C1D95', mid: '#6D28D9',
+    body: '#1a1a2e', bodyDark: '#0f0f1a', white: '#E9D5FF', accent: '#C084FC'
+  };
+  function px(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x*4,y*4,w*4,h*4); }
+  // Head
+  for(let i=2;i<10;i++) for(let j=0;j<8;j++) px(i,j,1,1,colors.dark);
+  for(let i=3;i<9;i++) for(let j=1;j<7;j++) px(i,j,1,1,colors.skin);
+  // Eyes
+  px(3,3,1,1,colors.dark); px(7,3,1,1,colors.dark);
+  // Body
+  for(let i=2;i<10;i++) for(let j=8;j<14;j++) px(i,j,1,1,colors.body);
+  px(4,9,4,3,colors.mid);
+  // Arms
+  for(let j=8;j<13;j++){ px(0,j,2,1,colors.bodyDark); px(10,j,2,1,colors.bodyDark); }
+  // Legs
+  for(let j=14;j<16;j++){ px(2,j,3,1,colors.body); px(7,j,3,1,colors.body); }
+  // Hat/headwear
+  for(let i=2;i<10;i++) px(i,0,1,1,colors.accent);
+})();
+
+// ---- COUNTER ANIMATION ----
+function animateCounters(){
+  document.querySelectorAll('[data-count]').forEach(el=>{
+    const target = parseInt(el.dataset.count);
+    const suffix = target >= 100 ? '%' : (target >= 1000 ? '+' : '');
+    let start = 0; const step = target/60;
+    const t = setInterval(()=>{
+      start += step;
+      if(start>=target){ start=target; clearInterval(t); }
+      el.textContent = Math.floor(start) + (target>=100?'%':target>=1000?'+':'');
+    },20);
+  });
+}
+const statsObserver = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ animateCounters(); statsObserver.disconnect(); }});
+},{threshold:0.5});
+const statsEl = document.querySelector('.stats-row');
+if(statsEl) statsObserver.observe(statsEl);
+
+// ---- SKILL BARS ----
+const skillObserver = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.skill-fill').forEach(bar=>{
+        bar.style.width = bar.dataset.width + '%';
+      });
+    }
+  });
+},{threshold:0.3});
+const skillsEl = document.getElementById('skills');
+if(skillsEl) skillObserver.observe(skillsEl);
+
+// ---- CARD MOUSE GLOW ----
+function cardHover(card, e){
+  const rect = card.getBoundingClientRect();
+  const x = ((e.clientX-rect.left)/rect.width*100).toFixed(1)+'%';
+  const y = ((e.clientY-rect.top)/rect.height*100).toFixed(1)+'%';
+  card.style.setProperty('--mx',x);
+  card.style.setProperty('--my',y);
+}
+
+// ---- COPY DISCORD ----
+function copyDiscord(){
+  navigator.clipboard.writeText('ichel1035').then(()=>{
+    const btn = document.querySelector('.discord-copy-btn');
+    btn.textContent = '✅ Skopiowano!';
+    setTimeout(()=>btn.textContent='📋 Kopiuj nazwę',2000);
+  });
+}
+
+// ---- SCROLL REVEAL ----
+const revealObserver = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.style.opacity='1';
+      e.target.style.transform='translateY(0)';
+    }
+  });
+},{threshold:0.1});
+document.querySelectorAll('.bot-card, .tech-chip, .stat').forEach(el=>{
+  el.style.opacity='0';
+  el.style.transform='translateY(24px)';
+  el.style.transition='opacity 0.5s ease, transform 0.5s ease';
+  revealObserver.observe(el);
+});
+</script>
+</body>
+</html>
